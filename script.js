@@ -1,145 +1,110 @@
 
-// Endereço da API Python (Flask)
-const API_URL = "http://localhost:5000/itens";
+const API = "http://localhost:5000";
 
-// Ao carregar a página, busca os itens e configura o formulário
-document.addEventListener("DOMContentLoaded", () => {
-    carregarItens();
-
-    document.getElementById("form-cadastro")
-        .addEventListener("submit", cadastrarItem);
-});
-
-// [R] READ - Requisição GET para listar todos os itens
+// Listar os itens cadastrados
 async function carregarItens() {
-    try {
-        const resposta = await fetch(API_URL);
+    const resposta = await fetch(`${API}/itens`);
+    const itens = await resposta.json();
 
-        if (!resposta.ok) {
-            throw new Error("Erro ao buscar itens");
-        }
+    const tabela = document.getElementById("tabela-itens");
+    tabela.innerHTML = "";
 
-        const itens = await resposta.json();
+    itens.forEach(item => {
+        const linha = document.createElement("tr");
 
-        const tabela = document.getElementById("tabela-itens");
-        tabela.innerHTML = "";
+        linha.innerHTML = `
+            <td>${item.id}</td>
+            <td>${item.titulo}</td>
+            <td>${item.descricao || ""}</td>
+            <td>${item.local_encontrado}</td>
+            <td>${item.data_encontro}</td>
+            <td>${item.status || "Disponível"}</td>
+            <td>
+                ${item.status !== "Devolvido" ?
+                `<button onclick="devolverItem(${item.id})">Devolver</button>`
+                : `Retirado por: <b>${item.retirado_por || ""}</b>`
+            }
+                <button onclick="excluirItem(${item.id})" 
+                style="background:red;">Excluir</button>
+            </td>
+        `;
 
-        itens.forEach(item => {
-            const tr = document.createElement("tr");
-
-            const botaoAcao = item.status === "Disponivel"
-                ? `<button onclick="devolverItem(${item.id})">Devolver</button>`
-                : `<span>Retirado por: <b>${item.retirado_por}</b></span>`;
-
-            tr.innerHTML = `
-                <td>${item.id}</td>
-                <td>${item.titulo}</td>
-                <td>${item.descricao || "-"}</td>
-                <td>${item.local_encontrado}</td>
-                <td>${item.data_encontro}</td>
-                <td>${item.status}</td>
-                <td>
-                    ${botaoAcao}
-                    <button onclick="deletarItem(${item.id})"
-                        style="background:#b91c1c;">
-                        Excluir
-                    </button>
-                </td>
-            `;
-
-            tabela.appendChild(tr);
-        });
-
-    } catch (erro) {
-        console.error("Erro ao conectar com a API Python:", erro);
-        alert("Não foi possível carregar os itens. Verifique se o servidor está ligado.");
-    }
+        tabela.appendChild(linha);
+    });
 }
 
-// [C] CREATE - Requisição POST enviando JSON para cadastrar
-async function cadastrarItem(evento) {
-    evento.preventDefault();
+// Cadastrar novo item
+document.getElementById("form-cadastro").addEventListener("submit", async (e) => {
+    e.preventDefault();
 
-    const novoItem = {
+    const dados = {
         titulo: document.getElementById("titulo").value,
         descricao: document.getElementById("descricao").value,
         local_encontrado: document.getElementById("local_encontrado").value,
         data_encontro: document.getElementById("data_encontro").value
     };
 
-    try {
-        const resposta = await fetch(API_URL, {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(novoItem)
-        });
+    const resposta = await fetch(`${API}/itens`, {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify(dados)
+    });
 
-        if (resposta.ok) {
-            document.getElementById("form-cadastro").reset();
-            carregarItens();
-        } else {
-            const erro = await resposta.json();
-            alert("Erro ao cadastrar: " + erro.erro);
-        }
-
-    } catch (erro) {
-        console.error(erro);
-        alert("Erro ao conectar com o servidor.");
+    if (resposta.ok) {
+        alert("Item cadastrado com sucesso!");
+        e.target.reset();
+        carregarItens();
+    } else {
+        alert("Erro ao cadastrar item!");
     }
-}
+});
 
-// [U] UPDATE - Requisição PUT para registrar devolução
+// Devolver item
 async function devolverItem(id) {
-    const nomePessoa = prompt(
-        "Digite o nome de quem está retirando o item:"
-    );
+    const nome = prompt("Digite o nome de quem retirou o item:");
 
-    if (!nomePessoa) return;
-
-    try {
-        const resposta = await fetch(`${API_URL}/${id}/devolver`, {
-            method: "PUT",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-                retirado_por: nomePessoa
-            })
-        });
-
-        if (resposta.ok) {
-            carregarItens();
-        } else {
-            alert("Erro ao registrar devolução.");
-        }
-
-    } catch (erro) {
-        console.error(erro);
-        alert("Erro ao conectar com o servidor.");
-    }
-}
-
-// [D] DELETE - Requisição DELETE para apagar um registro
-async function deletarItem(id) {
-    if (!confirm("Tem certeza que deseja excluir este registro?")) {
+    if (!nome) {
         return;
     }
 
-    try {
-        const resposta = await fetch(`${API_URL}/${id}`, {
-            method: "DELETE"
-        });
+    const resposta = await fetch(`${API}/itens/${id}/devolver`, {
+        method: "PUT",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            retirado_por: nome
+        })
+    });
 
-        if (resposta.ok) {
-            carregarItens();
-        } else {
-            alert("Erro ao excluir item.");
-        }
+    const resultado = await resposta.json();
 
-    } catch (erro) {
-        console.error(erro);
-        alert("Erro ao conectar com o servidor.");
+    if (resposta.ok) {
+        alert("Devolução registrada com sucesso!");
+        carregarItens();
+    } else {
+        alert(resultado.erro);
     }
 }
+
+// Excluir item
+async function excluirItem(id) {
+    if (!confirm("Deseja realmente excluir este item?")) {
+        return;
+    }
+
+    const resposta = await fetch(`${API}/itens/${id}`, {
+        method: "DELETE"
+    });
+
+    if (resposta.ok) {
+        carregarItens();
+    } else {
+        alert("Erro ao excluir item!");
+    }
+}
+
+// Carregar itens ao abrir a página
+carregarItens();
