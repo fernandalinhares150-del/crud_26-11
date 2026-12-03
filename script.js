@@ -1,6 +1,8 @@
 
+// Endereço da API Python (Flask)
 const API_URL = "http://localhost:5000/itens";
 
+// Ao carregar a página, busca os itens e configura o formulário
 document.addEventListener("DOMContentLoaded", () => {
     carregarItens();
 
@@ -8,6 +10,7 @@ document.addEventListener("DOMContentLoaded", () => {
         .addEventListener("submit", cadastrarItem);
 });
 
+// [R] READ - Requisição GET para listar todos os itens
 async function carregarItens() {
     try {
         const resposta = await fetch(API_URL);
@@ -25,7 +28,7 @@ async function carregarItens() {
             const tr = document.createElement("tr");
 
             const botaoAcao = item.status === "Disponivel"
-                ? `<button onclick="devolverItem(${item.id})">Retirar</button>`
+                ? `<button onclick="devolverItem(${item.id})">Devolver</button>`
                 : `<span>Retirado por: <b>${item.retirado_por}</b></span>`;
 
             tr.innerHTML = `
@@ -53,6 +56,7 @@ async function carregarItens() {
     }
 }
 
+// [C] CREATE - Requisição POST enviando JSON para cadastrar
 async function cadastrarItem(evento) {
     evento.preventDefault();
 
@@ -79,12 +83,14 @@ async function cadastrarItem(evento) {
             const erro = await resposta.json();
             alert("Erro ao cadastrar: " + erro.erro);
         }
+
     } catch (erro) {
         console.error(erro);
         alert("Erro ao conectar com o servidor.");
     }
 }
 
+// [U] UPDATE - Requisição PUT para registrar devolução
 async function devolverItem(id) {
     const nomePessoa = prompt(
         "Digite o nome de quem está retirando o item:"
@@ -106,16 +112,18 @@ async function devolverItem(id) {
         if (resposta.ok) {
             carregarItens();
         } else {
-            alert("Erro ao registrar retirada.");
+            alert("Erro ao registrar devolução.");
         }
+
     } catch (erro) {
         console.error(erro);
         alert("Erro ao conectar com o servidor.");
     }
 }
 
+// [D] DELETE - Requisição DELETE para apagar um registro
 async function deletarItem(id) {
-    if (!confirm("Tem certeza que deseja excluir esse registro?")) {
+    if (!confirm("Tem certeza que deseja excluir este registro?")) {
         return;
     }
 
@@ -129,10 +137,9 @@ async function deletarItem(id) {
         } else {
             alert("Erro ao excluir item.");
         }
+
     } catch (erro) {
         console.error(erro);
         alert("Erro ao conectar com o servidor.");
     }
 }
-
-
